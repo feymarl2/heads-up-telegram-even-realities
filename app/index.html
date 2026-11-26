@@ -1,35 +1,110 @@
 <!doctype html>
-<html lang="en">
+<!-- Lucian UX/UI Prompt #238 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#238 -->
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no" />
-    <title>Even Hub Minimal</title>
+    <title>Heads-Up Telegram — Companion</title>
     <style>
-      html, body {
-        margin: 0;
-        height: 100%;
-        /* ER brand dark-theme surface (#232323) + Neutral-200 text (#E5E5E5). */
-        background: #232323;
-        color: #E5E5E5;
-        font: 14px/1.4 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-        /* Kill WebView zoom + iOS auto-sizing + rubber-band scroll. */
-        touch-action: manipulation;
-        -webkit-text-size-adjust: 100%;
-        overscroll-behavior: none;
-      }
-      #app {
-        display: flex;
-        height: 100%;
-        align-items: center;
-        justify-content: center;
-        padding: 24px;
-        box-sizing: border-box;
-        text-align: center;
-      }
+      /* Lucian tokens (dark) */
+      :root{color-scheme:dark;--ux-page:#07080D;--ux-surface:#13141C;--ux-surface-2:#1A1B25;--ux-surface-3:#252632;--ux-ink:#F4F0E8;--ux-ink-2:rgba(244,240,232,.68);--ux-ink-3:rgba(244,240,232,.42);--ux-line:rgba(255,255,255,.08);--ux-line-2:rgba(255,255,255,.16);--ux-accent:#B7A4FF;--ux-accent-2:#7DB4FF;--ux-accent-soft:rgba(183,164,255,.15);--ux-accent-ink:#0B0C12;--ux-mint:#7EE8C0;--ux-warn:#FFB26B;--ux-danger:#FF7D8C;--ux-glass:rgba(255,255,255,.07);--ux-glass-line:rgba(255,255,255,.18);--ux-shadow:rgba(0,0,0,.45);--ux-shadow-strong:rgba(0,0,0,.72);--ux-grad:linear-gradient(120deg,#B7A4FF,#7DB4FF 55%,#A5F2D3);--ux-ease:cubic-bezier(.2,.8,.2,1);--ux-spring:cubic-bezier(.34,1.45,.64,1)}
+      .ux{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+      html,body{margin:0;height:100%;background:#232323;color:#E5E5E5;font:14px/1.4 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;touch-action:manipulation;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+      #app{display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;min-height:100%;padding:20px;box-sizing:border-box}
+      #app h1{font-size:15px;margin:0;font-weight:800;letter-spacing:.02em}
+      #app p.sub{margin:0;font-size:11px;color:#9a9a9a;text-align:center;max-width:340px}
+      #mirror{width:340px;max-width:100%;background:#000;border-radius:18px;padding:14px 16px;color:#3dff6e;font:12px/1.7 ui-monospace,Menlo,monospace;white-space:pre-wrap;min-height:120px;box-shadow:inset 0 0 0 1px rgba(61,255,110,.25)}
+      #mirror::before{content:"GLASSES PREVIEW";display:block;font-size:9px;letter-spacing:.18em;color:rgba(61,255,110,.55);margin-bottom:6px}
+      /* Lucian #238 ported styles */
+      .u238{position:relative;width:340px;max-width:100%;height:340px;border-radius:30px;overflow:hidden;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line),0 30px 60px -36px var(--ux-shadow-strong);color:var(--ux-ink)}
+      .u238-hd{position:absolute;left:14px;right:14px;top:14px;display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:15px;background:color-mix(in srgb,#10B981 12%,transparent)}
+      .u238-hd.down{background:color-mix(in srgb,#E11D48 14%,transparent)}
+      .u238-pu{position:relative;flex:none;width:12px;height:12px;border-radius:50%;background:#10B981}
+      .u238-hd.down .u238-pu{background:#E11D48}
+      .u238-pu::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid #10B981;animation:u238-p 1.8s ease-out infinite}
+      .u238-hd.down .u238-pu::after{border-color:#E11D48}
+      @keyframes u238-p{from{transform:scale(.5);opacity:1}to{transform:scale(1.5);opacity:0}}
+      .u238-hd div{flex:1}
+      .u238-hd b{display:block;font-size:13px;font-weight:900;color:#047857}
+      .u238-hd.down b{color:#FB7185}
+      .u238-hd small{display:block;font-size:9.5px;font-weight:700;color:var(--ux-ink-3)}
+      .u238-hd>span:last-child{height:26px;padding:0 10px;border-radius:999px;background:var(--ux-surface);box-shadow:inset 0 0 0 1px var(--ux-line);font-size:10.5px;font-weight:850;line-height:26px}
+      .u238-ls{position:absolute;left:14px;right:14px;top:76px;bottom:8px;overflow-y:auto;scrollbar-width:none}
+      .u238-ls::-webkit-scrollbar{display:none}
+      .u238-it{padding:9px 2px 8px;border-bottom:1px solid var(--ux-line)}
+      .u238-tp{display:flex;align-items:center;gap:6px}
+      .u238-nm{display:flex;align-items:center;gap:5px;padding:0;border:0;background:none;color:var(--ux-ink);font:inherit;font-size:11.5px;font-weight:850;cursor:pointer}
+      .u238-nm svg{width:9px;height:9px;color:var(--ux-ink-3);transition:transform .25s}
+      .u238-it.is-open .u238-nm svg{transform:rotate(90deg)}
+      .u238-tp em{margin-left:auto;font-style:normal;font-size:10px;font-weight:800;color:var(--ux-ink-3);font-variant-numeric:tabular-nums}
+      .u238-bar{position:relative;display:flex;gap:2px;height:24px;margin-top:6px;align-items:flex-end}
+      .u238-bar i{flex:1;height:100%;border-radius:2px;background:#10B981;transform:scaleY(0);transform-origin:50% 100%;transition:transform .45s cubic-bezier(.3,1.4,.5,1),opacity .15s}
+      .u238.is-in .u238-bar i{transform:none}
+      .u238-bar i.w{background:#F59E0B}
+      .u238-bar i.e{background:#E11D48}
+      .u238-ax{display:flex;justify-content:space-between;margin-top:3px;font-size:8.5px;font-weight:700;color:var(--ux-ink-3)}
+      .u238-hx{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s cubic-bezier(.3,1,.4,1)}
+      .u238-hx>div{min-height:0;overflow:hidden}
+      .u238-it.is-open .u238-hx{grid-template-rows:1fr}
+      .u238-hx p{display:flex;align-items:center;gap:7px;margin:7px 0 0;padding:7px 9px;border-radius:9px;background:var(--ux-surface-2);font-size:10px;font-weight:700;color:var(--ux-ink-2)}
+      .u238-hx p i{flex:none;width:7px;height:7px;border-radius:50%}
+      .u238-hx p span{flex:1}
+      .u238 button:focus-visible{outline:2px solid var(--ux-accent);outline-offset:2px}
+      @media (prefers-reduced-motion: reduce){.u238-pu::after{animation:none}.u238-bar i,.u238-hx{transition:none}}
     </style>
   </head>
   <body>
-    <div id="app">Companion app is running. Check the glasses display.</div>
+    <div id="app">
+      <h1>Heads-Up Telegram</h1>
+      <p class="sub">Companion status — live from the local backend. The glasses show the digest; tap to open, tap for AI drafts, tap again to confirm send.</p>
+      <div class="ux u238" id="statusCard">
+        <div class="u238-hd" id="statusHd"><span class="u238-pu" aria-hidden="true"></span><div><b id="statusTitle">Checking backend…</b><small id="statusSub">Polling every 5 s</small></div><span id="statusBadge">…</span></div>
+        <div class="u238-ls" id="statusList"></div>
+      </div>
+      <div id="mirror">Loading glasses screen…</div>
+    </div>
+    <script>
+      // Live status rows fed by the real backend (/stats + /digest).
+      var rows = [
+        { name: 'Backend', detail: function (s) { return s ? 'up ' + s.uptimeSec + 's · stored ' + s.stored : 'unreachable'; }, ok: function (s) { return !!s; } },
+        { name: 'Telegram feed', detail: function (s) { return s ? s.feedPolls + ' polls · ' + s.feedErrors + ' errors' : '—'; }, ok: function (s) { return s && s.feedErrors === 0; } },
+        { name: 'Digest', detail: function (s, d) { return d ? d.total + ' message(s) · ' + (d.chats[0] ? d.chats[0].sender : 'empty') : '—'; }, ok: function (s, d) { return !!d; } },
+        { name: 'AI drafts', detail: function () { return 'Gemini flash-lite · template fallback'; }, ok: function (s) { return !!s; } }
+      ];
+      var list = document.getElementById('statusList');
+      var els = rows.map(function (r) {
+        var it = document.createElement('div'); it.className = 'u238-it';
+        it.innerHTML = '<div class="u238-tp"><button type="button" class="u238-nm" aria-expanded="false"><svg viewBox="0 0 9 9" aria-hidden="true"><path d="M3 1.5l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span></span></button><em></em></div><div class="u238-bar"></div><div class="u238-ax"><span>recent polls</span><span>now</span></div><div class="u238-hx"><div><p><i style="background:#10B981"></i><span class="dt"></span></p></div></div>';
+        it.querySelector('.u238-nm span').textContent = r.name;
+        var bar = it.querySelector('.u238-bar');
+        for (var i = 0; i < 30; i++) { var b = document.createElement('i'); b.style.transitionDelay = (i * 0.018) + 's'; bar.appendChild(b); }
+        var nm = it.querySelector('.u238-nm');
+        nm.addEventListener('click', function () { var o = !it.classList.contains('is-open'); it.classList.toggle('is-open', o); nm.setAttribute('aria-expanded', o); });
+        list.appendChild(it);
+        return { it: it, em: it.querySelector('em'), dt: it.querySelector('.dt'), bars: bar.children };
+      });
+      document.getElementById('statusCard').classList.add('is-in');
+      function paint(s, d) {
+        var up = !!s;
+        document.getElementById('statusHd').classList.toggle('down', !up);
+        document.getElementById('statusTitle').textContent = up ? 'All systems operational' : 'Backend unreachable';
+        document.getElementById('statusSub').textContent = 'Checked just now · ' + new Date().toLocaleTimeString('en-GB');
+        document.getElementById('statusBadge').textContent = up ? 'LIVE' : 'DOWN';
+        rows.forEach(function (r, i) {
+          var ok = r.ok(s, d);
+          els[i].em.textContent = ok ? 'OK' : 'CHECK';
+          els[i].dt.textContent = r.detail(s, d);
+          for (var j = 0; j < els[i].bars.length; j++) els[i].bars[j].className = ok ? '' : (j > 24 ? 'e' : 'w');
+        });
+      }
+      function poll() {
+        Promise.all([
+          fetch('http://127.0.0.1:3000/stats').then(function (r) { return r.json(); }).catch(function () { return null; }),
+          fetch('http://127.0.0.1:3000/digest').then(function (r) { return r.json(); }).catch(function () { return null; })
+        ]).then(function (v) { paint(v[0], v[1]); });
+      }
+      poll(); setInterval(poll, 5000);
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

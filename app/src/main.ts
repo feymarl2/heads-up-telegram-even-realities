@@ -23,6 +23,8 @@ let screen: Screen = 'digest'
 let drafts: string[] = []
 let draftIndex = 0
 let draftSource = ''
+let draftLatencyMs = 0
+let lastMessageId = 0
 let statusLine = ''
 
 const unsupportedGlyphs =
@@ -54,29 +56,40 @@ function currentChat(): Chat | null {
   return digest?.chats[selected] ?? null
 }
 
+function ago(ts: number): string {
+  const mins = Math.max(0, Math.round((Date.now() / 1000 - ts) / 60))
+  if (mins < 1) return 'now'
+  if (mins < 60) return `${mins}m ago`
+  const hrs = Math.round(mins / 60)
+  return hrs < 24 ? `${hrs}h ago` : `${Math.round(hrs / 24)}d ago`
+}
+
 function screenContent(): string {
-  if (screen === 'sent') return 'Sent\n\nReturning to digest...'
+  if (screen === 'sent') return `SENT\n\nDelivered to Telegram DM${lastMessageId ? ` (#${lastMessageId})` : ''}.\n\nReturning to digest...`
   if (screen === 'confirm') {
     const draft = drafts[draftIndex] ?? ''
-    return ['SEND THIS?', '', ...wrap(draft, 52, 5), '', 'TAP = SEND · DBL-TAP = CANCEL'].join('\n')
+    const chat = currentChat()
+    return ['SEND THIS REPLY?', `To: ${chat ? clean(chat.sender) : 'DM'} · ${draft.length} chars`, '', ...wrap(draft, 52, 4), '', 'TAP = SEND · DBL-TAP = CANCEL'].join('\n')
   }
   if (screen === 'drafts') {
-    if (!drafts.length) return 'DRAFTS\n\nLoading drafts...'
-    const label = draftIndex >= drafts.length ? 'dictate (voice — Day 4)' : `DRAFT ${draftIndex + 1}/${drafts.length}`
-    const body = draftIndex >= drafts.length ? 'Voice input is not wired yet.' : drafts[draftIndex]
-    return [label + (draftSource === 'template' ? ' · offline' : ''), '', ...wrap(body, 52, 4), '', 'tap: send? · swipe: next draft'].join('\n')
+    if (!drafts.length) return 'AI DRAFTS\n\nDrafting replies...\n(Gemini flash-lite)'
+    const dots = drafts.map((_, i) => (i === draftIndex ? '[*]' : '[ ]')).join(' ')
+    const label = draftIndex >= drafts.length ? 'DICTATE (voice — Day 4)' : `DRAFT ${draftIndex + 1}/${drafts.length} ${dots}`
+    const meta = draftSource === 'template' ? 'offline templates' : `AI · ${(draftLatencyMs / 1000).toFixed(1)}s`
+    const body = draftIndex >= drafts.length ? 'Voice input is not wired yet. Swipe back for text drafts.' : drafts[draftIndex]
+    return [`${label} · ${meta}`, '', ...wrap(body, 52, 4), '', draftIndex >= drafts.length ? 'swipe: back to drafts' : 'tap: confirm send · swipe: next'].join('\n')
   }
   if (screen === 'message') {
     const chat = currentChat()
     if (!chat) return 'MESSAGE\n\nNo message.\n\ndbl-tap: back'
     const time = new Date(chat.ts * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
-    return [`${clean(chat.sender)} · ${time}`, '', ...wrap(chat.text, 52, 6), '', 'tap: get drafts · dbl-tap: back'].join('\n')
+    return [`${clean(chat.sender)} · ${time} (${ago(chat.ts)})`, '', ...wrap(chat.text, 52, 5), '', 'tap: AI drafts · dbl-tap: back'].join('\n')
   }
   // digest
   if (!digest) {
     return initialFetchFailed
-      ? 'TELEGRAM · offline\nBackend unreachable.\nCheck :3000.\n\ntap: retry'
-      : 'TELEGRAM · loading...'
+      ? 'TELEGRAM · OFFLINE\n\nBackend unreachable.\nCheck the local server (:3000).\n\ntap: retry'
+      : 'TELEGRAM\n\nLoading digest...'
   }
   const lines = [digest.total > 0 ? `TELEGRAM · ${digest.total} new` : 'TELEGRAM · All caught up']
   const first = Math.max(0, selected - 2)
@@ -84,10 +97,10 @@ function screenContent(): string {
     const chat = digest.chats[index]
     if (!chat) break
     const prefix = index === selected ? '> ' : '  '
-    lines.push(clean(`${prefix}${chat.sender}: ${chat.snippet}`).slice(0, 60))
+    lines.push(clean(`${prefix}${chat.sender} (${ago(chat.ts)}): ${chat.snippet}`).slice(0, 60))
   }
   if (statusLine) lines.push(statusLine)
-  lines.push('tap: open · swipe: next')
+  lines.push('tap: open · swipe: next · dbl-tap: exit')
   return lines.join('\n')
 }
 
@@ -122,12 +135,15 @@ function errorMessage(error: unknown): string {
 
 async function render(): Promise<void> {
   if (exited) return
+  const content = screenContent()
+  const mirror = document.getElementById('mirror')
+  if (mirror) mirror.textContent = content
   try {
     await bridge.textContainerUpgrade(
       new TextContainerUpgrade({
         containerID: 1,
         containerName: 'main',
-        content: screenContent(),
+        content,
       }),
     )
   } catch (error) {
@@ -189,6 +205,7 @@ async function loadDrafts(): Promise<void> {
     const data = await postJson('/draft', { chatId: chat.chatId }, 12000)
     drafts = Array.isArray(data?.drafts) ? data.drafts.map((d: unknown) => clean(String(d)).slice(0, 140)) : []
     draftSource = String(data?.source || '')
+    draftLatencyMs = Number(data?.latencyMs) || 0
     if (!drafts.length) throw new Error('empty drafts')
   } catch (error) {
     console.log(`Draft fetch failed: ${errorMessage(error)}`)
@@ -203,7 +220,8 @@ async function sendDraft(): Promise<void> {
   const text = drafts[draftIndex]
   if (!chat || !text) return
   try {
-    await postJson('/send', { chatId: chat.chatId, text }, 8000)
+    const data = await postJson('/send', { chatId: chat.chatId, text }, 8000)
+    lastMessageId = Number(data?.message_id) || 0
     screen = 'sent'
     statusLine = ''
     await render()
